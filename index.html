@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mis Cuentas</title>
-<meta name="description" content="Registro personal de gastos con tarjeta de nómina y banco digital.">
+<meta name="description" content="Registro personal de gastos con tarjeta de nómina, banco digital y efectivo.">
 <meta name="theme-color" content="#0c4f4a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -13,7 +13,7 @@
 /* Layout: libreta de cuentas — columna principal (tarjetas, resumen, movimientos) + panel para registrar; en teléfono se apila con el formulario justo después de las tarjetas */
 :root {
   --bg: #eef2f1; --surface: #ffffff; --surface-2: #f6f8f7; --ink: #13201d; --muted: #5a6965; --line: #d9e1df;
-  --nomina: #0e6a63; --nomina-card: #0c4f4a; --digital: #4249b8; --digital-card: #2c318a;
+  --nomina: #0e6a63; --nomina-card: #0c4f4a; --digital: #4249b8; --digital-card: #2c318a; --efectivo: #a8650b; --efectivo-card: #7a4708;
   --on-card: #ffffff; --on-card-soft: rgba(255,255,255,.72);
   --gasto: #b3262f; --ingreso: #1d7a45; --focus: #0e6a63; --warn-bg: #fff4d6; --warn-ink: #6b4e00;
   --font-display: "Segoe UI Variable Display", "Google Sans", Roboto, system-ui, -apple-system, sans-serif;
@@ -24,7 +24,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1413; --surface: #151f1d; --surface-2: #1a2624; --ink: #e3ebe8; --muted: #93a49f; --line: #26342f;
-    --nomina: #45b3a8; --nomina-card: #0f4a45; --digital: #8f95f2; --digital-card: #2a2f80;
+    --nomina: #45b3a8; --nomina-card: #0f4a45; --digital: #8f95f2; --digital-card: #2a2f80; --efectivo: #e3a64a; --efectivo-card: #6b3f0a;
     --gasto: #f0747c; --ingreso: #5fcb8c; --focus: #45b3a8; --warn-bg: #3a2f10; --warn-ink: #f3d68a;
     color-scheme: dark;
   }
@@ -63,12 +63,17 @@ button, input, select { font: inherit; color: inherit; }
 .panel-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .panel-head h2 { margin: 0; }
 
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
-.tcard { position: relative; overflow: hidden; border: 0; text-align: left; cursor: pointer; border-radius: 16px; padding: 18px 20px; color: var(--on-card);
-  aspect-ratio: 1.75 / 1; max-width: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; transition: transform .15s ease, box-shadow .15s ease; }
-@media (max-width: 560px) { .cards { grid-template-columns: minmax(0,1fr); } .tcard { aspect-ratio: auto; min-height: 160px; } }
-.tcard.nomina { background: var(--nomina-card); } .tcard.digital { background: var(--digital-card); }
+.a-cards { container-type: inline-size; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.tcard { position: relative; overflow: hidden; border: 0; text-align: left; cursor: pointer; border-radius: 16px; padding: 16px 18px; color: var(--on-card);
+  min-height: 170px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; transition: transform .15s ease, box-shadow .15s ease; }
+@container (max-width: 680px) { .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } .tcard.efectivo { grid-column: 1 / -1; min-height: 0; } }
+@container (max-width: 440px) { .cards { grid-template-columns: minmax(0,1fr); gap: 10px; } .tcard { min-height: 0; padding: 14px 16px; gap: 6px; } }
+.tcard.nomina { background: var(--nomina-card); } .tcard.digital { background: var(--digital-card); } .tcard.efectivo { background: var(--efectivo-card); }
 .tcard::after { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; border: 28px solid rgba(255,255,255,.07); pointer-events: none; }
+.tcard.efectivo::after { border-radius: 28%; transform: rotate(18deg); }
+.billete { width: 40px; height: 24px; border: 2px solid rgba(255,255,255,.6); border-radius: 4px; position: relative; flex: none; }
+.billete::after { content: ""; position: absolute; top: 4px; bottom: 4px; left: 13px; right: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
 .tcard:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
 .tcard[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--focus); }
 .tc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -93,12 +98,12 @@ button, input, select { font: inherit; color: inherit; }
 .legend { display: flex; gap: 14px; font-size: .82rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
-.dot.nomina { background: var(--nomina); } .dot.digital { background: var(--digital); }
+.dot.nomina { background: var(--nomina); } .dot.digital { background: var(--digital); } .dot.efectivo { background: var(--efectivo); }
 .cat-row { display: grid; grid-template-columns: 150px minmax(0,1fr) 110px; gap: 12px; align-items: center; padding-block: 6px; }
 .cat-name { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
 .bar i { display: block; height: 100%; }
-.bar i.nomina { background: var(--nomina); } .bar i.digital { background: var(--digital); }
+.bar i.nomina { background: var(--nomina); } .bar i.digital { background: var(--digital); } .bar i.efectivo { background: var(--efectivo); }
 .cat-total { text-align: right; font-family: var(--font-num); font-size: .9rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .cat-row { grid-template-columns: minmax(0,1fr) auto; } .cat-row .bar { grid-column: 1 / -1; grid-row: 2; } }
 .vacio { color: var(--muted); font-size: .92rem; padding: 14px 0; margin: 0; }
@@ -179,7 +184,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
 </header>
 
 <main class="wrap grid">
-  <section class="a-cards" aria-label="Tus tarjetas">
+  <section class="a-cards" aria-label="Tus cuentas">
     <div class="cards" id="cards"></div>
   </section>
 
@@ -200,8 +205,17 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
         <div class="seg" role="radiogroup" aria-labelledby="lbl-tarjeta">
           <input type="radio" name="tarjeta" id="c-nomina" value="nomina" checked><label for="c-nomina"><i class="dot nomina"></i><span id="lbl-c-nomina">Nómina</span></label>
           <input type="radio" name="tarjeta" id="c-digital" value="digital"><label for="c-digital"><i class="dot digital"></i><span id="lbl-c-digital">Digital</span></label>
+          <input type="radio" name="tarjeta" id="c-efectivo" value="efectivo"><label for="c-efectivo"><i class="dot efectivo"></i><span id="lbl-c-efectivo">Efectivo</span></label>
         </div>
-        <p class="dest" id="f-destino" hidden></p>
+      </div>
+      <div class="field" id="campo-destino" hidden>
+        <span class="lbl" id="lbl-destino">Hacia</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lbl-destino">
+          <input type="radio" name="destino" id="d-nomina" value="nomina"><label for="d-nomina"><i class="dot nomina"></i><span id="lbl-d-nomina">Nómina</span></label>
+          <input type="radio" name="destino" id="d-digital" value="digital"><label for="d-digital"><i class="dot digital"></i><span id="lbl-d-digital">Digital</span></label>
+          <input type="radio" name="destino" id="d-efectivo" value="efectivo" checked><label for="d-efectivo"><i class="dot efectivo"></i><span id="lbl-d-efectivo">Efectivo</span></label>
+        </div>
+        <p class="nota">Ej. retiro en cajero: desde tu tarjeta hacia Efectivo.</p>
       </div>
       <div class="field" id="campo-cat">
         <label for="f-cat">Categoría</label>
@@ -241,7 +255,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     </details>
 
     <details class="ajustes" id="det-tarjetas">
-      <summary>Configurar mis tarjetas</summary>
+      <summary>Configurar mis cuentas</summary>
       <form id="form-aj" class="aj-body">
         <div class="aj-card">
           <h3><i class="dot nomina"></i>Tarjeta de nómina</h3>
@@ -265,8 +279,15 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
             <div class="field"><label for="aj-d-saldo">Saldo inicial</label><input id="aj-d-saldo" type="text" inputmode="decimal"></div>
           </div>
         </div>
-        <p class="nota">El saldo inicial es lo que tenía cada tarjeta antes de tu primer registro. El saldo mostrado suma tus ingresos y resta tus gastos a partir de ahí.</p>
-        <button class="btn" type="submit">Guardar tarjetas</button>
+        <div class="aj-card">
+          <h3><i class="dot efectivo"></i>Dinero en efectivo</h3>
+          <div class="row2">
+            <div class="field"><label for="aj-e-nombre">Nombre</label><input id="aj-e-nombre" type="text" maxlength="40"></div>
+            <div class="field"><label for="aj-e-saldo">Lo que traes ahora</label><input id="aj-e-saldo" type="text" inputmode="decimal"></div>
+          </div>
+        </div>
+        <p class="nota">El saldo inicial es lo que tenía cada cuenta antes de tu primer registro. El saldo mostrado suma tus ingresos y resta tus gastos a partir de ahí.</p>
+        <button class="btn" type="submit">Guardar cuentas</button>
         <p class="msg" id="aj-msg" role="status"></p>
       </form>
     </details>
@@ -298,7 +319,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   <section class="a-cat panel" aria-labelledby="cat-title">
     <div class="panel-head">
       <h2 id="cat-title">¿En qué se fue el dinero?</h2>
-      <div class="legend"><span><i class="dot nomina"></i><span id="lg-nomina">Nómina</span></span><span><i class="dot digital"></i><span id="lg-digital">Digital</span></span></div>
+      <div class="legend"><span><i class="dot nomina"></i><span id="lg-nomina">Nómina</span></span><span><i class="dot digital"></i><span id="lg-digital">Digital</span></span><span><i class="dot efectivo"></i><span id="lg-efectivo">Efectivo</span></span></div>
     </div>
     <div id="cats"></div>
   </section>
@@ -310,6 +331,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
         <button type="button" class="pill" data-f="todas" aria-pressed="true">Todas</button>
         <button type="button" class="pill" data-f="nomina" aria-pressed="false"><i class="dot nomina"></i><span id="fl-nomina">Nómina</span></button>
         <button type="button" class="pill" data-f="digital" aria-pressed="false"><i class="dot digital"></i><span id="fl-digital">Digital</span></button>
+        <button type="button" class="pill" data-f="efectivo" aria-pressed="false"><i class="dot efectivo"></i><span id="fl-efectivo">Efectivo</span></button>
         <button type="button" class="btn-ghost" id="exportar" hidden>Exportar CSV</button>
       </div>
     </div>
@@ -332,8 +354,12 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   ];
   var DEFAULT_CONFIG = {
     nomina: { nombre: "Nómina", banco: "", ultimos4: "", saldoInicial: 0 },
-    digital: { nombre: "Banco digital", banco: "", ultimos4: "", saldoInicial: 0 }
+    digital: { nombre: "Banco digital", banco: "", ultimos4: "", saldoInicial: 0 },
+    efectivo: { nombre: "Efectivo", banco: "", ultimos4: "", saldoInicial: 0 }
   };
+  var CUENTAS = ["nomina", "digital", "efectivo"];
+  var TIPO_CUENTA = { nomina: "Tarjeta de nómina", digital: "Banco digital", efectivo: "Dinero en efectivo" };
+  var PREF = { nomina: "n", digital: "d", efectivo: "e" };
 
   var money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
   var fmtMes = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" });
@@ -345,8 +371,9 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   function mesDe(s) { return String(s || "").slice(0, 7); }
   function moverMes(m, delta) { var d = parseFecha(m + "-01"); d.setMonth(d.getMonth() + delta); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
   function num(v) { var n = Number(String(v == null ? "" : v).replace(/[$,\s]/g, "")); return isFinite(n) ? n : NaN; }
-  function tarjetaValida(t) { return t === "nomina" || t === "digital" ? t : "nomina"; }
+  function tarjetaValida(t) { return CUENTAS.indexOf(t) >= 0 ? t : "nomina"; }
   function otra(t) { return t === "nomina" ? "digital" : "nomina"; }
+  function destinoDe(m) { var t = tarjetaValida(m.tarjeta); return CUENTAS.indexOf(m.destino) >= 0 && m.destino !== t ? m.destino : otra(t); }
   function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -376,7 +403,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var base = datosVacios();
     if (!d || typeof d !== "object") return base;
     var out = { version: 1, config: clonar(DEFAULT_CONFIG), categorias: [], movs: [] };
-    ["nomina", "digital"].forEach(function (t) { if (d.config && d.config[t]) out.config[t] = Object.assign({}, DEFAULT_CONFIG[t], d.config[t]); });
+    CUENTAS.forEach(function (t) { if (d.config && d.config[t]) out.config[t] = Object.assign({}, DEFAULT_CONFIG[t], d.config[t]); });
     out.categorias = Array.isArray(d.categorias) && d.categorias.length ? d.categorias.filter(function (c) { return c && c.id && c.nombre; })
       .map(function (c) { return { id: String(c.id), nombre: String(c.nombre).slice(0, 40), tipo: c.tipo === "ingreso" ? "ingreso" : "gasto", oculta: !!c.oculta }; }) : base.categorias;
     out.movs = Array.isArray(d.movs) ? d.movs.filter(function (m) { return m && /^\d{4}-\d{2}-\d{2}$/.test(String(m.fecha || "")) && num(m.monto) > 0; })
@@ -404,21 +431,22 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
 
   /* ---------- Cálculos ---------- */
   function saldos() {
-    var b = { nomina: cfg("nomina").saldoInicial, digital: cfg("digital").saldoInicial };
+    var b = {};
+    CUENTAS.forEach(function (t) { b[t] = cfg(t).saldoInicial; });
     D.movs.forEach(function (m) {
       var a = num(m.monto) || 0, t = tarjetaValida(m.tarjeta);
       if (m.tipo === "gasto") b[t] -= a;
       else if (m.tipo === "ingreso") b[t] += a;
-      else if (m.tipo === "transferencia") { b[t] -= a; b[otra(t)] += a; }
+      else if (m.tipo === "transferencia") { b[t] -= a; b[destinoDe(m)] += a; }
     });
     return b;
   }
   function delMes(mes) { return D.movs.filter(function (m) { return mesDe(m.fecha) === mes; }); }
   function totales(lista) {
-    var r = { gasto: 0, ingreso: 0, gN: 0, gD: 0 };
+    var r = { gasto: 0, ingreso: 0, por: { nomina: 0, digital: 0, efectivo: 0 } };
     lista.forEach(function (m) {
       var a = num(m.monto) || 0;
-      if (m.tipo === "gasto") { r.gasto += a; if (tarjetaValida(m.tarjeta) === "nomina") r.gN += a; else r.gD += a; }
+      if (m.tipo === "gasto") { r.gasto += a; r.por[tarjetaValida(m.tarjeta)] += a; }
       else if (m.tipo === "ingreso") r.ingreso += a;
     });
     return r;
@@ -426,7 +454,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
 
   /* ---------- Render ---------- */
   function renderNombres() {
-    ["nomina", "digital"].forEach(function (t) { var n = cfg(t).nombre; ["lbl-c-", "lg-", "fl-"].forEach(function (p) { $(p + t).textContent = n; }); });
+    CUENTAS.forEach(function (t) { var n = cfg(t).nombre; ["lbl-c-", "lbl-d-", "lg-", "fl-"].forEach(function (p) { $(p + t).textContent = n; }); });
     actualizarDestino();
   }
 
@@ -434,20 +462,20 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var b = saldos(), tot = totales(delMes(state.mes));
     var mesN = fmtMesCorto.format(parseFecha(state.mes + "-01"));
     var cont = $("cards"); cont.textContent = "";
-    [["nomina", "Tarjeta de nómina", tot.gN], ["digital", "Banco digital", tot.gD]].forEach(function (x) {
-      var t = x[0], c = cfg(t);
+    CUENTAS.forEach(function (t) {
+      var c = cfg(t), esEfectivo = t === "efectivo";
       cont.appendChild(h("button", {
         type: "button", class: "tcard " + t, "aria-pressed": String(state.filtro === t),
         "aria-label": c.nombre + ", saldo " + money.format(b[t]) + ". Mostrar solo sus movimientos",
         onclick: function () { setFiltro(state.filtro === t ? "todas" : t); }
       },
         h("div", { class: "tc-top" },
-          h("div", null, h("div", { class: "tc-kind", text: x[1] }), h("div", { class: "tc-name", text: c.nombre + (c.banco ? " · " + c.banco : "") })),
-          h("span", { class: "chip", "aria-hidden": "true" })),
-        h("div", null, h("div", { class: "tc-label", text: "Saldo disponible" }), h("div", { class: "tc-saldo", text: money.format(b[t]) })),
+          h("div", { style: "min-width:0" }, h("div", { class: "tc-kind", text: TIPO_CUENTA[t] }), h("div", { class: "tc-name", text: c.nombre + (c.banco && !esEfectivo ? " · " + c.banco : "") })),
+          h("span", { class: esEfectivo ? "billete" : "chip", "aria-hidden": "true" })),
+        h("div", null, h("div", { class: "tc-label", text: esEfectivo ? "En la cartera" : "Saldo disponible" }), h("div", { class: "tc-saldo", text: money.format(b[t]) })),
         h("div", { class: "tc-bottom" },
-          h("span", null, "Gastado en " + mesN + ": ", h("b", { text: money.format(x[2]) })),
-          h("span", { class: "tc-digits", text: c.ultimos4 ? "•••• " + c.ultimos4 : "" }))
+          h("span", null, "Gastado en " + mesN + ": ", h("b", { text: money.format(tot.por[t]) })),
+          h("span", { class: "tc-digits", text: c.ultimos4 && !esEfectivo ? "•••• " + c.ultimos4 : "" }))
       ));
     });
   }
@@ -468,19 +496,20 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     delMes(state.mes).forEach(function (m) {
       if (m.tipo !== "gasto") return;
       var k = catPorId(m.categoria) ? m.categoria : "__sin";
-      agg[k] = agg[k] || { nomina: 0, digital: 0 };
+      agg[k] = agg[k] || { nomina: 0, digital: 0, efectivo: 0 };
       agg[k][tarjetaValida(m.tarjeta)] += num(m.monto) || 0;
     });
-    var rows = Object.keys(agg).map(function (k) { return { k: k, n: agg[k].nomina, d: agg[k].digital, t: agg[k].nomina + agg[k].digital }; })
+    var rows = Object.keys(agg).map(function (k) { var g = agg[k]; return { k: k, g: g, t: g.nomina + g.digital + g.efectivo }; })
       .sort(function (a, b) { return b.t - a.t; });
     var cont = $("cats"); cont.textContent = "";
     if (!rows.length) { cont.appendChild(h("p", { class: "vacio", text: "Aún no hay gastos este mes. Cuando registres uno, aquí verás en qué categorías gastas más y con qué tarjeta." })); return; }
     var max = rows[0].t || 1;
     rows.forEach(function (r) {
       var nombre = r.k === "__sin" ? "Sin categoría" : catNombre(r.k);
-      var bar = h("div", { class: "bar", role: "img", "aria-label": cfg("nomina").nombre + " " + money.format(r.n) + ", " + cfg("digital").nombre + " " + money.format(r.d) });
-      if (r.n > 0) { var i1 = h("i", { class: "nomina" }); i1.style.width = (r.n / max * 100).toFixed(2) + "%"; bar.appendChild(i1); }
-      if (r.d > 0) { var i2 = h("i", { class: "digital" }); i2.style.width = (r.d / max * 100).toFixed(2) + "%"; bar.appendChild(i2); }
+      var bar = h("div", { class: "bar", role: "img", "aria-label": CUENTAS.filter(function (t) { return r.g[t] > 0; }).map(function (t) { return cfg(t).nombre + " " + money.format(r.g[t]); }).join(", ") });
+      CUENTAS.forEach(function (t) {
+        if (r.g[t] > 0) { var seg = h("i", { class: t }); seg.style.width = (r.g[t] / max * 100).toFixed(2) + "%"; bar.appendChild(seg); }
+      });
       cont.appendChild(h("div", { class: "cat-row" }, h("div", { class: "cat-name", text: nombre, title: nombre }), bar, h("div", { class: "cat-total", text: money.format(r.t) })));
     });
   }
@@ -490,7 +519,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var lista = delMes(state.mes).filter(function (m) {
       if (state.filtro !== "todas") {
         var t = tarjetaValida(m.tarjeta);
-        if (t !== state.filtro && !(m.tipo === "transferencia" && otra(t) === state.filtro)) return false;
+        if (t !== state.filtro && !(m.tipo === "transferencia" && destinoDe(m) === state.filtro)) return false;
       }
       if (q) { var s = (String(m.descripcion || "") + " " + catNombre(m.categoria)).toLowerCase(); if (s.indexOf(q) < 0) return false; }
       return true;
@@ -516,9 +545,10 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   function renderMov(m) {
     var t = tarjetaValida(m.tarjeta), a = num(m.monto) || 0, amt, cls, desc, cat;
     if (m.tipo === "transferencia") {
+      var dst = destinoDe(m);
       amt = "⇄ " + money.format(a); cls = "transf";
-      desc = m.descripcion || "Transferencia entre tarjetas";
-      cat = "De " + cfg(t).nombre + " a " + cfg(otra(t)).nombre;
+      desc = m.descripcion || (dst === "efectivo" ? "Retiro de efectivo" : t === "efectivo" ? "Depósito de efectivo" : "Transferencia entre cuentas");
+      cat = "De " + cfg(t).nombre + " a " + cfg(dst).nombre;
     } else {
       amt = (m.tipo === "gasto" ? "−" : "+") + money.format(a); cls = m.tipo === "gasto" ? "neg" : "pos";
       cat = catNombre(m.categoria) || "Sin categoría";
@@ -559,17 +589,24 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     lista.forEach(function (c) { sel.appendChild(h("option", { value: c.id, text: c.nombre })); });
     if (actual && lista.some(function (c) { return c.id === actual; })) sel.value = actual;
   }
+  function destSel() { var r = document.querySelector('input[name="destino"]:checked'); return r ? r.value : ""; }
+  function setDestino(v) { var r = document.querySelector('input[name="destino"][value="' + v + '"]'); if (r) r.checked = true; }
   function actualizarDestino() {
     var tipo = tipoSel(), t = tarjSel();
     $("lbl-tarjeta").textContent = tipo === "gasto" ? "Pagué con" : tipo === "ingreso" ? "Entró a" : "Desde";
     $("campo-cat").hidden = tipo === "transferencia";
-    var d = $("f-destino"); d.hidden = tipo !== "transferencia"; d.textContent = "Hacia: " + cfg(otra(t)).nombre;
+    $("campo-destino").hidden = tipo !== "transferencia";
+    CUENTAS.forEach(function (c) {
+      var input = $("d-" + c), label = document.querySelector('label[for="d-' + c + '"]');
+      input.disabled = c === t; label.hidden = c === t;
+    });
+    if (!destSel() || destSel() === t) setDestino(t === "efectivo" ? "nomina" : "efectivo");
   }
   function onTipo() { llenarCats(tipoSel(), ""); actualizarDestino(); }
 
   function resetForm() {
     state.editId = null;
-    $("form").reset(); $("t-gasto").checked = true;
+    $("form").reset(); $("t-gasto").checked = true; setDestino("efectivo");
     llenarCats("gasto", "");
     $("f-fecha").value = hoy();
     $("form-title").textContent = "Registrar movimiento";
@@ -583,6 +620,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var tipo = ["gasto", "ingreso", "transferencia"].indexOf(m.tipo) >= 0 ? m.tipo : "gasto";
     document.querySelector('input[name="tipo"][value="' + tipo + '"]').checked = true;
     document.querySelector('input[name="tarjeta"][value="' + tarjetaValida(m.tarjeta) + '"]').checked = true;
+    if (tipo === "transferencia") setDestino(destinoDe(m));
     llenarCats(tipo === "transferencia" ? "gasto" : tipo, m.categoria || "");
     $("f-monto").value = String(num(m.monto) || "");
     $("f-desc").value = m.descripcion || "";
@@ -605,7 +643,11 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) { msg("f-msg", "Elige una fecha válida.", "err"); return; }
     var tipo = tipoSel(), t = tarjSel(), ahora = new Date().toISOString();
     var docu = { tipo: tipo, monto: Math.round(monto * 100) / 100, tarjeta: t, fecha: fecha, descripcion: $("f-desc").value.trim().slice(0, 120), actualizado: ahora };
-    if (tipo === "transferencia") docu.destino = otra(t); else docu.categoria = $("f-cat").value;
+    if (tipo === "transferencia") {
+      var dst = destSel();
+      if (!dst || dst === t) { msg("f-msg", "Elige a qué cuenta va el dinero.", "err"); return; }
+      docu.destino = dst;
+    } else docu.categoria = $("f-cat").value;
     var editando = !!state.editId;
     if (editando) {
       var idx = D.movs.findIndex(function (m) { return m.id === state.editId; });
@@ -682,29 +724,31 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
 
   /* ---------- Tarjetas ---------- */
   function llenarAjustes() {
-    [["n", "nomina"], ["d", "digital"]].forEach(function (x) {
-      var c = cfg(x[1]);
-      $("aj-" + x[0] + "-nombre").value = c.nombre; $("aj-" + x[0] + "-banco").value = c.banco;
-      $("aj-" + x[0] + "-4").value = c.ultimos4; $("aj-" + x[0] + "-saldo").value = c.saldoInicial ? String(c.saldoInicial) : "";
+    CUENTAS.forEach(function (t) {
+      var c = cfg(t), p = "aj-" + PREF[t] + "-";
+      $(p + "nombre").value = c.nombre; $(p + "saldo").value = c.saldoInicial ? String(c.saldoInicial) : "";
+      if ($(p + "banco")) $(p + "banco").value = c.banco;
+      if ($(p + "4")) $(p + "4").value = c.ultimos4;
     });
   }
   $("det-tarjetas").addEventListener("toggle", function () { if ($("det-tarjetas").open) { llenarAjustes(); msg("aj-msg", "", ""); } });
   $("form-aj").addEventListener("submit", function (e) {
     e.preventDefault();
     var nuevo = {}, error = "";
-    [["n", "nomina"], ["d", "digital"]].forEach(function (x) {
-      var sTxt = $("aj-" + x[0] + "-saldo").value.trim(), s = sTxt === "" ? 0 : num(sTxt);
+    CUENTAS.forEach(function (t) {
+      var p = "aj-" + PREF[t] + "-";
+      var sTxt = $(p + "saldo").value.trim(), s = sTxt === "" ? 0 : num(sTxt);
       if (isNaN(s)) error = "El saldo inicial debe ser un número, por ejemplo 5200.50.";
-      nuevo[x[1]] = {
-        nombre: $("aj-" + x[0] + "-nombre").value.trim().slice(0, 40) || DEFAULT_CONFIG[x[1]].nombre,
-        banco: $("aj-" + x[0] + "-banco").value.trim().slice(0, 40),
-        ultimos4: $("aj-" + x[0] + "-4").value.replace(/\D/g, "").slice(0, 4),
+      nuevo[t] = {
+        nombre: $(p + "nombre").value.trim().slice(0, 40) || DEFAULT_CONFIG[t].nombre,
+        banco: $(p + "banco") ? $(p + "banco").value.trim().slice(0, 40) : "",
+        ultimos4: $(p + "4") ? $(p + "4").value.replace(/\D/g, "").slice(0, 4) : "",
         saldoInicial: Math.round((s || 0) * 100) / 100
       };
     });
     if (error) { msg("aj-msg", error, "err"); return; }
     D.config = nuevo;
-    if (guardar()) { renderAll(); msg("aj-msg", "Tarjetas guardadas.", "ok"); }
+    if (guardar()) { renderAll(); msg("aj-msg", "Cuentas guardadas.", "ok"); }
   });
 
   /* ---------- Archivos ---------- */
@@ -718,7 +762,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var filas = [["fecha", "tipo", "tarjeta", "hacia", "categoria", "descripcion", "monto"]];
     delMes(state.mes).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }).forEach(function (m) {
       var t = tarjetaValida(m.tarjeta);
-      filas.push([m.fecha, m.tipo, cfg(t).nombre, m.tipo === "transferencia" ? cfg(otra(t)).nombre : "", catNombre(m.categoria), m.descripcion || "", (num(m.monto) || 0).toFixed(2)]);
+      filas.push([m.fecha, m.tipo, cfg(t).nombre, m.tipo === "transferencia" ? cfg(destinoDe(m)).nombre : "", catNombre(m.categoria), m.descripcion || "", (num(m.monto) || 0).toFixed(2)]);
     });
     var csv = "﻿" + filas.map(function (f) { return f.map(function (v) { v = String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\n");
     descargar("movimientos-" + state.mes + ".csv", csv, "text/csv;charset=utf-8");
