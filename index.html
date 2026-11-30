@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mis Cuentas</title>
-<meta name="description" content="Registro personal de gastos con tarjeta de nómina, banco digital y efectivo.">
+<meta name="description" content="Registro personal de gastos con tarjeta de nómina, banco digital, efectivo y monedero de transporte.">
 <meta name="theme-color" content="#0c4f4a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -13,7 +13,7 @@
 /* Layout: libreta de cuentas — columna principal (tarjetas, resumen, movimientos) + panel para registrar; en teléfono se apila con el formulario justo después de las tarjetas */
 :root {
   --bg: #eef2f1; --surface: #ffffff; --surface-2: #f6f8f7; --ink: #13201d; --muted: #5a6965; --line: #d9e1df;
-  --nomina: #0e6a63; --nomina-card: #0c4f4a; --digital: #4249b8; --digital-card: #2c318a; --efectivo: #a8650b; --efectivo-card: #7a4708;
+  --nomina: #0e6a63; --nomina-card: #0c4f4a; --digital: #4249b8; --digital-card: #2c318a; --efectivo: #a8650b; --efectivo-card: #7a4708; --transporte: #b3326e; --transporte-card: #7e1f4d;
   --on-card: #ffffff; --on-card-soft: rgba(255,255,255,.72);
   --gasto: #b3262f; --ingreso: #1d7a45; --focus: #0e6a63; --warn-bg: #fff4d6; --warn-ink: #6b4e00;
   --font-display: "Segoe UI Variable Display", "Google Sans", Roboto, system-ui, -apple-system, sans-serif;
@@ -24,7 +24,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1413; --surface: #151f1d; --surface-2: #1a2624; --ink: #e3ebe8; --muted: #93a49f; --line: #26342f;
-    --nomina: #45b3a8; --nomina-card: #0f4a45; --digital: #8f95f2; --digital-card: #2a2f80; --efectivo: #e3a64a; --efectivo-card: #6b3f0a;
+    --nomina: #45b3a8; --nomina-card: #0f4a45; --digital: #8f95f2; --digital-card: #2a2f80; --efectivo: #e3a64a; --efectivo-card: #6b3f0a; --transporte: #f07fb2; --transporte-card: #6c1a42;
     --gasto: #f0747c; --ingreso: #5fcb8c; --focus: #45b3a8; --warn-bg: #3a2f10; --warn-ink: #f3d68a;
     color-scheme: dark;
   }
@@ -64,12 +64,23 @@ button, input, select { font: inherit; color: inherit; }
 .panel-head h2 { margin: 0; }
 
 .a-cards { container-type: inline-size; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .tcard { position: relative; overflow: hidden; border: 0; text-align: left; cursor: pointer; border-radius: 16px; padding: 16px 18px; color: var(--on-card);
   min-height: 170px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; transition: transform .15s ease, box-shadow .15s ease; }
-@container (max-width: 680px) { .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } .tcard.efectivo { grid-column: 1 / -1; min-height: 0; } }
-@container (max-width: 440px) { .cards { grid-template-columns: minmax(0,1fr); gap: 10px; } .tcard { min-height: 0; padding: 14px 16px; gap: 6px; } }
-.tcard.nomina { background: var(--nomina-card); } .tcard.digital { background: var(--digital-card); } .tcard.efectivo { background: var(--efectivo-card); }
+.g-s { display: none; }
+@container (max-width: 520px) {
+  .cards { gap: 10px; }
+  .tcard { min-height: 0; padding: 12px 14px; gap: 6px; border-radius: 14px; }
+  .tcard::after { width: 140px; height: 140px; right: -50px; top: -50px; border-width: 20px; }
+  .tc-kind, .tc-digits, .chip, .billete, .ondas, .g-l { display: none; }
+  .g-s { display: inline; }
+  .tc-name { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc-saldo { font-size: 1.25rem; }
+  .tc-bottom { font-size: .76rem; }
+}
+.tcard.nomina { background: var(--nomina-card); } .tcard.digital { background: var(--digital-card); } .tcard.efectivo { background: var(--efectivo-card); } .tcard.transporte { background: var(--transporte-card); }
+.ondas { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); border-left-color: transparent; border-bottom-color: transparent; transform: rotate(45deg); }
+.seg.cuentas { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0,1fr)); }
 .tcard::after { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; border: 28px solid rgba(255,255,255,.07); pointer-events: none; }
 .tcard.efectivo::after { border-radius: 28%; transform: rotate(18deg); }
 .billete { width: 40px; height: 24px; border: 2px solid rgba(255,255,255,.6); border-radius: 4px; position: relative; flex: none; }
@@ -95,15 +106,19 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 560px) { .stats { grid-template-columns: minmax(0,1fr); gap: 10px; } .stat { border-left: 0; padding: 10px 0 0; border-top: 1px solid var(--line); } .stat:first-child { border-top: 0; padding-top: 0; } }
 .pos { color: var(--ingreso); } .neg { color: var(--gasto); }
 
-.legend { display: flex; gap: 14px; font-size: .82rem; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); }
+.legend > span { white-space: nowrap; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
-.dot.nomina { background: var(--nomina); } .dot.digital { background: var(--digital); } .dot.efectivo { background: var(--efectivo); }
+.dot.nomina { background: var(--nomina); } .dot.digital { background: var(--digital); } .dot.efectivo { background: var(--efectivo); } .dot.transporte { background: var(--transporte); }
 .cat-row { display: grid; grid-template-columns: 150px minmax(0,1fr) 110px; gap: 12px; align-items: center; padding-block: 6px; }
 .cat-name { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
 .bar i { display: block; height: 100%; }
-.bar i.nomina { background: var(--nomina); } .bar i.digital { background: var(--digital); } .bar i.efectivo { background: var(--efectivo); }
+.bar i.nomina { background: var(--nomina); } .bar i.digital { background: var(--digital); } .bar i.efectivo { background: var(--efectivo); } .bar i.transporte { background: var(--transporte); }
+.cat-subs { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); margin-top: -4px; overflow-wrap: anywhere; }
+.mover { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; align-items: center; }
+.mover select { padding: 7px 10px; }
 .cat-total { text-align: right; font-family: var(--font-num); font-size: .9rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .cat-row { grid-template-columns: minmax(0,1fr) auto; } .cat-row .bar { grid-column: 1 / -1; grid-row: 2; } }
 .vacio { color: var(--muted); font-size: .92rem; padding: 14px 0; margin: 0; }
@@ -155,10 +170,14 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
 .aj-card { display: grid; gap: 8px; padding: 0 0 12px; border-bottom: 1px dashed var(--line); }
 .aj-card h3 { font-size: .95rem; display: flex; align-items: center; gap: 8px; }
 .cat-grupo h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
-.cat-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; padding-block: 3px; }
+.cat-item { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; align-items: center; padding-block: 3px; }
 .cat-item input { padding: 7px 10px; }
-.cat-add { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
-.cat-add select { grid-column: 1 / -1; }
+.cat-item .btn-ghost { padding: 6px 9px; }
+.cat-item.sub { grid-template-columns: auto minmax(0,1fr) auto; padding-left: 10px; }
+.cat-item.sub::before { content: "↳"; color: var(--muted); }
+.cat-add { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+.cat-add input { grid-column: 1 / -1; }
+.cat-add .btn-ghost { grid-column: 1 / -1; }
 .file-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .estado { color: var(--muted); font-size: .9rem; }
 
@@ -202,20 +221,22 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
       </div>
       <div class="field">
         <span class="lbl" id="lbl-tarjeta">Pagué con</span>
-        <div class="seg" role="radiogroup" aria-labelledby="lbl-tarjeta">
+        <div class="seg cuentas" role="radiogroup" aria-labelledby="lbl-tarjeta">
           <input type="radio" name="tarjeta" id="c-nomina" value="nomina" checked><label for="c-nomina"><i class="dot nomina"></i><span id="lbl-c-nomina">Nómina</span></label>
           <input type="radio" name="tarjeta" id="c-digital" value="digital"><label for="c-digital"><i class="dot digital"></i><span id="lbl-c-digital">Digital</span></label>
           <input type="radio" name="tarjeta" id="c-efectivo" value="efectivo"><label for="c-efectivo"><i class="dot efectivo"></i><span id="lbl-c-efectivo">Efectivo</span></label>
+          <input type="radio" name="tarjeta" id="c-transporte" value="transporte"><label for="c-transporte"><i class="dot transporte"></i><span id="lbl-c-transporte">Monedero</span></label>
         </div>
       </div>
       <div class="field" id="campo-destino" hidden>
         <span class="lbl" id="lbl-destino">Hacia</span>
-        <div class="seg" role="radiogroup" aria-labelledby="lbl-destino">
+        <div class="seg cuentas" role="radiogroup" aria-labelledby="lbl-destino">
           <input type="radio" name="destino" id="d-nomina" value="nomina"><label for="d-nomina"><i class="dot nomina"></i><span id="lbl-d-nomina">Nómina</span></label>
           <input type="radio" name="destino" id="d-digital" value="digital"><label for="d-digital"><i class="dot digital"></i><span id="lbl-d-digital">Digital</span></label>
           <input type="radio" name="destino" id="d-efectivo" value="efectivo" checked><label for="d-efectivo"><i class="dot efectivo"></i><span id="lbl-d-efectivo">Efectivo</span></label>
+          <input type="radio" name="destino" id="d-transporte" value="transporte"><label for="d-transporte"><i class="dot transporte"></i><span id="lbl-d-transporte">Monedero</span></label>
         </div>
-        <p class="nota">Ej. retiro en cajero: desde tu tarjeta hacia Efectivo.</p>
+        <p class="nota">Ej. retiro en cajero: desde tu tarjeta hacia Efectivo. Recarga del monedero: desde donde pagaste hacia el Monedero.</p>
       </div>
       <div class="field" id="campo-cat">
         <label for="f-cat">Categoría</label>
@@ -240,17 +261,18 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
       <summary>Mis categorías</summary>
       <div class="aj-body">
         <form id="form-cat" class="cat-add" novalidate>
-          <input id="cat-nueva" type="text" maxlength="40" placeholder="Nueva categoría, ej. Mascotas" aria-label="Nombre de la nueva categoría">
-          <button class="btn-ghost" type="submit">Agregar</button>
+          <input id="cat-nueva" type="text" maxlength="40" placeholder="Nombre, ej. Mascotas o Metro" aria-label="Nombre de la nueva categoría">
           <select id="cat-nueva-tipo" aria-label="Tipo de la nueva categoría">
             <option value="gasto">Para gastos</option>
             <option value="ingreso">Para ingresos</option>
           </select>
+          <select id="cat-nueva-padre" aria-label="Dónde va la nueva categoría"></select>
+          <button class="btn-ghost" type="submit" id="cat-agregar">Agregar</button>
         </form>
         <p class="msg" id="cat-msg" role="status"></p>
         <div class="cat-grupo"><h3>Gastos</h3><div id="cats-gasto"></div></div>
         <div class="cat-grupo"><h3>Ingresos</h3><div id="cats-ingreso"></div></div>
-        <p class="nota">Puedes cambiar el nombre escribiendo encima. Si quitas una categoría que ya usaste, tus movimientos anteriores la conservan; solo deja de aparecer en la lista.</p>
+        <p class="nota">Toca «+ Sub» para crear una subcategoría dentro de otra (por ejemplo, Metro dentro de Transporte). Cambia un nombre escribiendo encima. Si quitas una categoría que ya usaste, tus movimientos anteriores la conservan; solo deja de aparecer en la lista. Para pasar un movimiento a otra categoría o subcategoría, usa «Mover» en la lista de movimientos.</p>
       </div>
     </details>
 
@@ -286,6 +308,13 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
             <div class="field"><label for="aj-e-saldo">Lo que traes ahora</label><input id="aj-e-saldo" type="text" inputmode="decimal"></div>
           </div>
         </div>
+        <div class="aj-card">
+          <h3><i class="dot transporte"></i>Monedero de transporte</h3>
+          <div class="row2">
+            <div class="field"><label for="aj-t-nombre">Nombre</label><input id="aj-t-nombre" type="text" maxlength="40"></div>
+            <div class="field"><label for="aj-t-saldo">Saldo actual</label><input id="aj-t-saldo" type="text" inputmode="decimal"></div>
+          </div>
+        </div>
         <p class="nota">El saldo inicial es lo que tenía cada cuenta antes de tu primer registro. El saldo mostrado suma tus ingresos y resta tus gastos a partir de ahí.</p>
         <button class="btn" type="submit">Guardar cuentas</button>
         <p class="msg" id="aj-msg" role="status"></p>
@@ -319,7 +348,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   <section class="a-cat panel" aria-labelledby="cat-title">
     <div class="panel-head">
       <h2 id="cat-title">¿En qué se fue el dinero?</h2>
-      <div class="legend"><span><i class="dot nomina"></i><span id="lg-nomina">Nómina</span></span><span><i class="dot digital"></i><span id="lg-digital">Digital</span></span><span><i class="dot efectivo"></i><span id="lg-efectivo">Efectivo</span></span></div>
+      <div class="legend"><span><i class="dot nomina"></i><span id="lg-nomina">Nómina</span></span><span><i class="dot digital"></i><span id="lg-digital">Digital</span></span><span><i class="dot efectivo"></i><span id="lg-efectivo">Efectivo</span></span><span><i class="dot transporte"></i><span id="lg-transporte">Monedero</span></span></div>
     </div>
     <div id="cats"></div>
   </section>
@@ -332,6 +361,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
         <button type="button" class="pill" data-f="nomina" aria-pressed="false"><i class="dot nomina"></i><span id="fl-nomina">Nómina</span></button>
         <button type="button" class="pill" data-f="digital" aria-pressed="false"><i class="dot digital"></i><span id="fl-digital">Digital</span></button>
         <button type="button" class="pill" data-f="efectivo" aria-pressed="false"><i class="dot efectivo"></i><span id="fl-efectivo">Efectivo</span></button>
+        <button type="button" class="pill" data-f="transporte" aria-pressed="false"><i class="dot transporte"></i><span id="fl-transporte">Monedero</span></button>
         <button type="button" class="btn-ghost" id="exportar" hidden>Exportar CSV</button>
       </div>
     </div>
@@ -355,11 +385,13 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   var DEFAULT_CONFIG = {
     nomina: { nombre: "Nómina", banco: "", ultimos4: "", saldoInicial: 0 },
     digital: { nombre: "Banco digital", banco: "", ultimos4: "", saldoInicial: 0 },
-    efectivo: { nombre: "Efectivo", banco: "", ultimos4: "", saldoInicial: 0 }
+    efectivo: { nombre: "Efectivo", banco: "", ultimos4: "", saldoInicial: 0 },
+    transporte: { nombre: "Monedero", banco: "", ultimos4: "", saldoInicial: 0 }
   };
-  var CUENTAS = ["nomina", "digital", "efectivo"];
-  var TIPO_CUENTA = { nomina: "Tarjeta de nómina", digital: "Banco digital", efectivo: "Dinero en efectivo" };
-  var PREF = { nomina: "n", digital: "d", efectivo: "e" };
+  var CUENTAS = ["nomina", "digital", "efectivo", "transporte"];
+  var TIPO_CUENTA = { nomina: "Tarjeta de nómina", digital: "Banco digital", efectivo: "Dinero en efectivo", transporte: "Monedero de transporte" };
+  var ETIQUETA_SALDO = { nomina: "Saldo disponible", digital: "Saldo disponible", efectivo: "En la cartera", transporte: "Saldo para pasajes" };
+  var PREF = { nomina: "n", digital: "d", efectivo: "e", transporte: "t" };
 
   var money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
   var fmtMes = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" });
@@ -405,7 +437,13 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var out = { version: 1, config: clonar(DEFAULT_CONFIG), categorias: [], movs: [] };
     CUENTAS.forEach(function (t) { if (d.config && d.config[t]) out.config[t] = Object.assign({}, DEFAULT_CONFIG[t], d.config[t]); });
     out.categorias = Array.isArray(d.categorias) && d.categorias.length ? d.categorias.filter(function (c) { return c && c.id && c.nombre; })
-      .map(function (c) { return { id: String(c.id), nombre: String(c.nombre).slice(0, 40), tipo: c.tipo === "ingreso" ? "ingreso" : "gasto", oculta: !!c.oculta }; }) : base.categorias;
+      .map(function (c) { var o = { id: String(c.id), nombre: String(c.nombre).slice(0, 40), tipo: c.tipo === "ingreso" ? "ingreso" : "gasto", oculta: !!c.oculta }; if (c.padre) o.padre = String(c.padre); return o; }) : base.categorias;
+    var porId = {};
+    out.categorias.forEach(function (c) { porId[c.id] = c; });
+    out.categorias.forEach(function (c) {
+      var p = c.padre ? porId[c.padre] : null;
+      if (c.padre && (!p || p.padre || p.tipo !== c.tipo || p.id === c.id)) delete c.padre;
+    });
     out.movs = Array.isArray(d.movs) ? d.movs.filter(function (m) { return m && /^\d{4}-\d{2}-\d{2}$/.test(String(m.fecha || "")) && num(m.monto) > 0; })
       .map(function (m) { var o = Object.assign({}, m); o.id = o.id ? String(o.id) : nuevoId(); return o; }) : [];
     return out;
@@ -420,14 +458,28 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   }
 
   var D = cargar();
-  var state = { mes: mesDe(hoy()), filtro: "todas", q: "", editId: null, confirmId: null, confirmCat: null, respaldoPendiente: null };
+  var state = { mes: mesDe(hoy()), filtro: "todas", q: "", editId: null, confirmId: null, moverId: null, confirmCat: null, respaldoPendiente: null };
 
   if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 
   function cfg(t) { var c = D.config[t] || {}; var d = DEFAULT_CONFIG[t]; return { nombre: c.nombre || d.nombre, banco: c.banco || "", ultimos4: c.ultimos4 || "", saldoInicial: num(c.saldoInicial) || 0 }; }
   function catPorId(id) { for (var i = 0; i < D.categorias.length; i++) if (D.categorias[i].id === id) return D.categorias[i]; return null; }
-  function catNombre(id) { var c = catPorId(id); return c ? c.nombre : ""; }
+  function catNombre(id) { var c = catPorId(id); if (!c) return ""; var p = c.padre ? catPorId(c.padre) : null; return p ? p.nombre + " › " + c.nombre : c.nombre; }
+  function catTop(id) { var c = catPorId(id); return c && c.padre && catPorId(c.padre) ? c.padre : id; }
   function catsVisibles(tipo) { return D.categorias.filter(function (c) { return c.tipo === tipo && !c.oculta; }); }
+  function principales(tipo) { return catsVisibles(tipo).filter(function (c) { return !c.padre; }); }
+  function subcats(id) { return D.categorias.filter(function (c) { return c.padre === id && !c.oculta; }); }
+  /* Opciones para un <select>: cada categoría principal seguida de sus subcategorías */
+  function opcionesCat(tipo, incluirId) {
+    var ops = [];
+    principales(tipo).forEach(function (c) {
+      ops.push({ id: c.id, label: c.nombre });
+      subcats(c.id).forEach(function (s) { ops.push({ id: s.id, label: "   ↳ " + s.nombre }); });
+    });
+    var extra = catPorId(incluirId);
+    if (extra && extra.tipo === tipo && !ops.some(function (o) { return o.id === incluirId; })) ops.push({ id: extra.id, label: catNombre(extra.id) });
+    return ops;
+  }
 
   /* ---------- Cálculos ---------- */
   function saldos() {
@@ -443,7 +495,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   }
   function delMes(mes) { return D.movs.filter(function (m) { return mesDe(m.fecha) === mes; }); }
   function totales(lista) {
-    var r = { gasto: 0, ingreso: 0, por: { nomina: 0, digital: 0, efectivo: 0 } };
+    var r = { gasto: 0, ingreso: 0, por: { nomina: 0, digital: 0, efectivo: 0, transporte: 0 } };
     lista.forEach(function (m) {
       var a = num(m.monto) || 0;
       if (m.tipo === "gasto") { r.gasto += a; r.por[tarjetaValida(m.tarjeta)] += a; }
@@ -463,7 +515,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var mesN = fmtMesCorto.format(parseFecha(state.mes + "-01"));
     var cont = $("cards"); cont.textContent = "";
     CUENTAS.forEach(function (t) {
-      var c = cfg(t), esEfectivo = t === "efectivo";
+      var c = cfg(t), esEfectivo = t === "efectivo" || t === "transporte";
       cont.appendChild(h("button", {
         type: "button", class: "tcard " + t, "aria-pressed": String(state.filtro === t),
         "aria-label": c.nombre + ", saldo " + money.format(b[t]) + ". Mostrar solo sus movimientos",
@@ -471,10 +523,10 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
       },
         h("div", { class: "tc-top" },
           h("div", { style: "min-width:0" }, h("div", { class: "tc-kind", text: TIPO_CUENTA[t] }), h("div", { class: "tc-name", text: c.nombre + (c.banco && !esEfectivo ? " · " + c.banco : "") })),
-          h("span", { class: esEfectivo ? "billete" : "chip", "aria-hidden": "true" })),
-        h("div", null, h("div", { class: "tc-label", text: esEfectivo ? "En la cartera" : "Saldo disponible" }), h("div", { class: "tc-saldo", text: money.format(b[t]) })),
+          h("span", { class: t === "transporte" ? "ondas" : t === "efectivo" ? "billete" : "chip", "aria-hidden": "true" })),
+        h("div", null, h("div", { class: "tc-label", text: ETIQUETA_SALDO[t] }), h("div", { class: "tc-saldo", text: money.format(b[t]) })),
         h("div", { class: "tc-bottom" },
-          h("span", null, "Gastado en " + mesN + ": ", h("b", { text: money.format(tot.por[t]) })),
+          h("span", null, h("span", { class: "g-l", text: "Gastado en " + mesN + ": " }), h("span", { class: "g-s", text: "Gastado: " }), h("b", { text: money.format(tot.por[t]) })),
           h("span", { class: "tc-digits", text: c.ultimos4 && !esEfectivo ? "•••• " + c.ultimos4 : "" }))
       ));
     });
@@ -495,11 +547,13 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     var agg = {};
     delMes(state.mes).forEach(function (m) {
       if (m.tipo !== "gasto") return;
-      var k = catPorId(m.categoria) ? m.categoria : "__sin";
-      agg[k] = agg[k] || { nomina: 0, digital: 0, efectivo: 0 };
-      agg[k][tarjetaValida(m.tarjeta)] += num(m.monto) || 0;
+      var k = catPorId(m.categoria) ? catTop(m.categoria) : "__sin", a = num(m.monto) || 0;
+      agg[k] = agg[k] || { nomina: 0, digital: 0, efectivo: 0, transporte: 0, subs: {} };
+      agg[k][tarjetaValida(m.tarjeta)] += a;
+      var sk = k !== "__sin" && m.categoria !== k ? m.categoria : "__directo";
+      agg[k].subs[sk] = (agg[k].subs[sk] || 0) + a;
     });
-    var rows = Object.keys(agg).map(function (k) { var g = agg[k]; return { k: k, g: g, t: g.nomina + g.digital + g.efectivo }; })
+    var rows = Object.keys(agg).map(function (k) { var g = agg[k]; return { k: k, g: g, t: CUENTAS.reduce(function (s, c) { return s + g[c]; }, 0) }; })
       .sort(function (a, b) { return b.t - a.t; });
     var cont = $("cats"); cont.textContent = "";
     if (!rows.length) { cont.appendChild(h("p", { class: "vacio", text: "Aún no hay gastos este mes. Cuando registres uno, aquí verás en qué categorías gastas más y con qué tarjeta." })); return; }
@@ -510,7 +564,14 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
       CUENTAS.forEach(function (t) {
         if (r.g[t] > 0) { var seg = h("i", { class: t }); seg.style.width = (r.g[t] / max * 100).toFixed(2) + "%"; bar.appendChild(seg); }
       });
-      cont.appendChild(h("div", { class: "cat-row" }, h("div", { class: "cat-name", text: nombre, title: nombre }), bar, h("div", { class: "cat-total", text: money.format(r.t) })));
+      var row = h("div", { class: "cat-row" }, h("div", { class: "cat-name", text: nombre, title: nombre }), bar, h("div", { class: "cat-total", text: money.format(r.t) }));
+      var subKeys = Object.keys(r.g.subs).filter(function (s) { return s !== "__directo"; });
+      if (subKeys.length) {
+        var partes = subKeys.sort(function (a, b) { return r.g.subs[b] - r.g.subs[a]; }).map(function (s) { var c = catPorId(s); return (c ? c.nombre : "") + " " + money.format(r.g.subs[s]); });
+        if (r.g.subs.__directo) partes.push("Sin subcategoría " + money.format(r.g.subs.__directo));
+        row.appendChild(h("div", { class: "cat-subs", text: "↳ " + partes.join(" · ") }));
+      }
+      cont.appendChild(row);
     });
   }
 
@@ -547,23 +608,32 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     if (m.tipo === "transferencia") {
       var dst = destinoDe(m);
       amt = "⇄ " + money.format(a); cls = "transf";
-      desc = m.descripcion || (dst === "efectivo" ? "Retiro de efectivo" : t === "efectivo" ? "Depósito de efectivo" : "Transferencia entre cuentas");
+      desc = m.descripcion || (dst === "transporte" ? "Recarga de monedero" : dst === "efectivo" ? "Retiro de efectivo" : t === "efectivo" ? "Depósito de efectivo" : "Transferencia entre cuentas");
       cat = "De " + cfg(t).nombre + " a " + cfg(dst).nombre;
     } else {
       amt = (m.tipo === "gasto" ? "−" : "+") + money.format(a); cls = m.tipo === "gasto" ? "neg" : "pos";
       cat = catNombre(m.categoria) || "Sin categoría";
-      desc = m.descripcion || catNombre(m.categoria) || (m.tipo === "gasto" ? "Gasto" : "Ingreso");
+      desc = m.descripcion || (catPorId(m.categoria) ? catPorId(m.categoria).nombre : "") || (m.tipo === "gasto" ? "Gasto" : "Ingreso");
     }
     var meta = h("div", { class: "mov-meta" }, h("span", { text: cat }));
     if (m.tipo !== "transferencia") meta.appendChild(h("span", { class: "tarj" }, h("i", { class: "dot " + t }), cfg(t).nombre));
     var acts = h("div", { class: "mov-acts" });
-    if (state.confirmId === m.id) {
+    if (state.moverId === m.id && m.tipo !== "transferencia") {
+      var sel = h("select", { "aria-label": "Nueva categoría para " + desc });
+      opcionesCat(m.tipo === "ingreso" ? "ingreso" : "gasto", m.categoria).forEach(function (o) { sel.appendChild(h("option", { value: o.id, text: o.label })); });
+      if (catPorId(m.categoria)) sel.value = m.categoria;
+      acts = h("div", { class: "mover" }, sel,
+        h("button", { type: "button", class: "btn-ghost", text: "Mover aquí", onclick: function () { moverMov(m.id, sel.value); } }),
+        h("button", { type: "button", class: "btn-ghost", text: "Cancelar", onclick: function () { state.moverId = null; renderLista(); } }));
+      setTimeout(function () { sel.focus(); }, 0);
+    } else if (state.confirmId === m.id) {
       acts.appendChild(h("span", { class: "mov-meta", text: "¿Borrar este movimiento?" }));
       acts.appendChild(h("button", { type: "button", class: "danger", text: "Sí, borrar", onclick: function () { borrar(m.id); } }));
       acts.appendChild(h("button", { type: "button", text: "No", onclick: function () { state.confirmId = null; renderLista(); } }));
     } else {
+      if (m.tipo !== "transferencia") acts.appendChild(h("button", { type: "button", text: "Mover", title: "Cambiar de categoría o subcategoría", onclick: function () { state.moverId = m.id; state.confirmId = null; renderLista(); } }));
       acts.appendChild(h("button", { type: "button", text: "Editar", onclick: function () { editar(m); } }));
-      acts.appendChild(h("button", { type: "button", text: "Borrar", onclick: function () { state.confirmId = m.id; renderLista(); } }));
+      acts.appendChild(h("button", { type: "button", text: "Borrar", onclick: function () { state.confirmId = m.id; state.moverId = null; renderLista(); } }));
     }
     return h("div", { class: "mov" }, h("div", { style: "min-width:0" }, h("div", { class: "mov-desc", text: desc }), meta), h("div", { class: "mov-amt " + cls, text: amt }), acts);
   }
@@ -583,11 +653,9 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   function tarjSel() { return document.querySelector('input[name="tarjeta"]:checked').value; }
   function llenarCats(tipo, valor) {
     var sel = $("f-cat"), actual = valor != null ? valor : sel.value; sel.textContent = "";
-    var lista = catsVisibles(tipo === "ingreso" ? "ingreso" : "gasto");
-    var actualObj = catPorId(actual);
-    if (actualObj && actualObj.oculta && actualObj.tipo === (tipo === "ingreso" ? "ingreso" : "gasto")) lista = lista.concat([actualObj]);
-    lista.forEach(function (c) { sel.appendChild(h("option", { value: c.id, text: c.nombre })); });
-    if (actual && lista.some(function (c) { return c.id === actual; })) sel.value = actual;
+    var lista = opcionesCat(tipo === "ingreso" ? "ingreso" : "gasto", actual);
+    lista.forEach(function (o) { sel.appendChild(h("option", { value: o.id, text: o.label })); });
+    if (actual && lista.some(function (o) { return o.id === actual; })) sel.value = actual;
   }
   function destSel() { var r = document.querySelector('input[name="destino"]:checked'); return r ? r.value : ""; }
   function setDestino(v) { var r = document.querySelector('input[name="destino"][value="' + v + '"]'); if (r) r.checked = true; }
@@ -672,53 +740,90 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
     renderAll();
   }
 
-  /* ---------- Categorías ---------- */
+  function moverMov(id, catId) {
+    var m = D.movs.find(function (x) { return x.id === id; });
+    state.moverId = null;
+    if (!m || !catPorId(catId)) { renderLista(); return; }
+    var antes = catNombre(m.categoria) || "Sin categoría";
+    m.categoria = catId; m.actualizado = new Date().toISOString();
+    if (guardar()) { renderCats(); renderLista(); msg("f-msg", "Movido de «" + antes + "» a «" + catNombre(catId) + "».", "ok"); }
+  }
+
+  /* ---------- Categorías y subcategorías ---------- */
+  function filaCat(c, tipo, esSub) {
+    var input = h("input", { type: "text", maxlength: "40", value: c.nombre, "aria-label": "Nombre de " + (esSub ? "la subcategoría " : "la categoría ") + c.nombre });
+    input.addEventListener("change", function () {
+      var v = input.value.trim().slice(0, 40);
+      if (!v) { input.value = c.nombre; return; }
+      if (existeNombre(v, tipo, c.padre, c.id)) { input.value = c.nombre; msg("cat-msg", "Ya existe «" + v + "» en ese lugar.", "err"); return; }
+      c.nombre = v; guardar(); llenarCats(tipoSel()); llenarPadres(); renderCats(); renderLista(); msg("cat-msg", "Nombre actualizado.", "ok");
+    });
+    var hijos = [input];
+    if (state.confirmCat === c.id) {
+      hijos.push(h("button", { type: "button", class: "btn-ghost danger", text: "Quitar", onclick: function () { quitarCat(c.id); } }));
+      hijos.push(h("button", { type: "button", class: "btn-ghost", text: "No", onclick: function () { state.confirmCat = null; renderAjCats(); } }));
+    } else {
+      if (!esSub) hijos.push(h("button", { type: "button", class: "btn-ghost", text: "+ Sub", "aria-label": "Agregar subcategoría a " + c.nombre, onclick: function () { prepararSub(c); } }));
+      hijos.push(h("button", { type: "button", class: "btn-ghost", text: "Quitar", "aria-label": "Quitar " + c.nombre, onclick: function () { state.confirmCat = c.id; renderAjCats(); } }));
+    }
+    var fila = h("div", { class: "cat-item" + (esSub ? " sub" : "") });
+    hijos.forEach(function (x) { fila.appendChild(x); });
+    if (state.confirmCat === c.id) fila.style.gridTemplateColumns = esSub ? "auto minmax(0,1fr) auto auto" : "minmax(0,1fr) auto auto";
+    return fila;
+  }
   function renderAjCats() {
     ["gasto", "ingreso"].forEach(function (tipo) {
       var cont = $("cats-" + tipo); cont.textContent = "";
-      catsVisibles(tipo).forEach(function (c) {
-        var input = h("input", { type: "text", maxlength: "40", value: c.nombre, "aria-label": "Nombre de la categoría " + c.nombre });
-        input.addEventListener("change", function () {
-          var v = input.value.trim().slice(0, 40);
-          if (!v) { input.value = c.nombre; return; }
-          if (existeNombre(v, tipo, c.id)) { input.value = c.nombre; msg("cat-msg", "Ya tienes una categoría llamada «" + v + "».", "err"); return; }
-          c.nombre = v; guardar(); llenarCats(tipoSel()); renderCats(); renderLista(); msg("cat-msg", "Nombre actualizado.", "ok");
-        });
-        var acciones;
-        if (state.confirmCat === c.id) {
-          acciones = h("div", { class: "btns" },
-            h("button", { type: "button", class: "btn-ghost danger", text: "Quitar", onclick: function () { quitarCat(c.id); } }),
-            h("button", { type: "button", class: "btn-ghost", text: "No", onclick: function () { state.confirmCat = null; renderAjCats(); } }));
-        } else {
-          acciones = h("button", { type: "button", class: "btn-ghost", text: "Quitar", "aria-label": "Quitar " + c.nombre, onclick: function () { state.confirmCat = c.id; renderAjCats(); } });
-        }
-        cont.appendChild(h("div", { class: "cat-item" }, input, acciones));
+      principales(tipo).forEach(function (c) {
+        cont.appendChild(filaCat(c, tipo, false));
+        subcats(c.id).forEach(function (s) { cont.appendChild(filaCat(s, tipo, true)); });
       });
-      if (!catsVisibles(tipo).length) cont.appendChild(h("p", { class: "nota", text: "No hay categorías. Agrega una arriba." }));
+      if (!principales(tipo).length) cont.appendChild(h("p", { class: "nota", text: "No hay categorías. Agrega una arriba." }));
     });
+    llenarPadres();
   }
-  function existeNombre(nombre, tipo, exceptoId) {
+  function llenarPadres(valor) {
+    var tipo = $("cat-nueva-tipo").value === "ingreso" ? "ingreso" : "gasto", sel = $("cat-nueva-padre");
+    var actual = valor != null ? valor : sel.value; sel.textContent = "";
+    sel.appendChild(h("option", { value: "", text: "Principal" }));
+    principales(tipo).forEach(function (c) { sel.appendChild(h("option", { value: c.id, text: "Dentro de: " + c.nombre })); });
+    sel.value = actual && principales(tipo).some(function (c) { return c.id === actual; }) ? actual : "";
+    $("cat-agregar").textContent = sel.value ? "Agregar subcategoría" : "Agregar categoría";
+  }
+  function prepararSub(c) {
+    $("cat-nueva-tipo").value = c.tipo; llenarPadres(c.id);
+    msg("cat-msg", "Escribe el nombre de la subcategoría para «" + c.nombre + "».", "");
+    $("form-cat").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("cat-nueva").focus({ preventScroll: true });
+  }
+  function existeNombre(nombre, tipo, padre, exceptoId) {
     var n = nombre.toLowerCase();
-    return D.categorias.some(function (c) { return !c.oculta && c.tipo === tipo && c.id !== exceptoId && c.nombre.toLowerCase() === n; });
+    return D.categorias.some(function (c) { return !c.oculta && c.tipo === tipo && (c.padre || "") === (padre || "") && c.id !== exceptoId && c.nombre.toLowerCase() === n; });
   }
   function quitarCat(id) {
     state.confirmCat = null;
+    if (subcats(id).length) { renderAjCats(); msg("cat-msg", "Esa categoría tiene subcategorías. Quita primero sus subcategorías.", "err"); return; }
     var usada = D.movs.some(function (m) { return m.categoria === id; });
     if (usada) { var c = catPorId(id); if (c) c.oculta = true; }
     else D.categorias = D.categorias.filter(function (c) { return c.id !== id; });
     guardar(); renderAjCats(); llenarCats(tipoSel()); renderCats();
-    msg("cat-msg", usada ? "Categoría quitada de la lista. Tus movimientos anteriores la conservan." : "Categoría quitada.", "ok");
+    msg("cat-msg", usada ? "Quitada de la lista. Tus movimientos anteriores la conservan." : "Quitada.", "ok");
   }
+  $("cat-nueva-tipo").addEventListener("change", function () { llenarPadres(""); });
+  $("cat-nueva-padre").addEventListener("change", function () { llenarPadres(); });
   $("form-cat").addEventListener("submit", function (e) {
     e.preventDefault();
     var nombre = $("cat-nueva").value.trim().slice(0, 40), tipo = $("cat-nueva-tipo").value === "ingreso" ? "ingreso" : "gasto";
-    if (!nombre) { msg("cat-msg", "Escribe el nombre de la categoría.", "err"); $("cat-nueva").focus(); return; }
-    if (existeNombre(nombre, tipo)) { msg("cat-msg", "Ya tienes una categoría llamada «" + nombre + "».", "err"); return; }
-    var oculta = D.categorias.find(function (c) { return c.oculta && c.tipo === tipo && c.nombre.toLowerCase() === nombre.toLowerCase(); });
-    if (oculta) oculta.oculta = false; else D.categorias.push({ id: "c_" + nuevoId(), nombre: nombre, tipo: tipo });
+    var padre = $("cat-nueva-padre").value, padreObj = padre ? catPorId(padre) : null;
+    if (padre && (!padreObj || padreObj.tipo !== tipo || padreObj.padre)) padre = "";
+    if (!nombre) { msg("cat-msg", "Escribe el nombre.", "err"); $("cat-nueva").focus(); return; }
+    if (existeNombre(nombre, tipo, padre)) { msg("cat-msg", "Ya existe «" + nombre + "» en ese lugar.", "err"); return; }
+    var oculta = D.categorias.find(function (c) { return c.oculta && c.tipo === tipo && (c.padre || "") === padre && c.nombre.toLowerCase() === nombre.toLowerCase(); });
+    if (oculta) oculta.oculta = false;
+    else { var nueva = { id: "c_" + nuevoId(), nombre: nombre, tipo: tipo }; if (padre) nueva.padre = padre; D.categorias.push(nueva); }
     guardar(); $("cat-nueva").value = "";
     renderAjCats(); llenarCats(tipoSel());
-    msg("cat-msg", "Agregaste «" + nombre + "» a tus categorías de " + (tipo === "gasto" ? "gastos" : "ingresos") + ".", "ok");
+    msg("cat-msg", padre ? "Agregaste «" + nombre + "» dentro de «" + padreObj.nombre + "»." : "Agregaste «" + nombre + "» a tus categorías de " + (tipo === "gasto" ? "gastos" : "ingresos") + ".", "ok");
   });
   $("det-cats").addEventListener("toggle", function () { if ($("det-cats").open) { state.confirmCat = null; renderAjCats(); msg("cat-msg", "", ""); } });
 
