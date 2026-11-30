@@ -338,6 +338,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
         <p class="msg" id="resp-msg" role="status"></p>
       </div>
     </details>
+    <p class="nota" id="version" style="margin-top:14px"></p>
   </aside>
 
   <section class="a-res panel" aria-labelledby="res-title">
@@ -375,6 +376,7 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   "use strict";
 
   var CLAVE = "mis-cuentas-v1";
+  var VERSION_APP = 4;
   var CATS_INICIALES = [
     ["comida", "Comida y restaurantes", "gasto"], ["super", "Súper y despensa", "gasto"], ["transporte", "Transporte y gasolina", "gasto"],
     ["servicios", "Servicios (luz, agua, internet, cel)", "gasto"], ["vivienda", "Renta / vivienda", "gasto"], ["salud", "Salud y farmacia", "gasto"],
@@ -920,8 +922,17 @@ details.ajustes summary { cursor: pointer; font-weight: 700; font-size: .95rem; 
   });
   window.addEventListener("appinstalled", function () { $("instalar").hidden = true; });
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    /* Cuando llega una versión nueva, recargar una sola vez para mostrarla de inmediato */
+    var teniaControl = !!navigator.serviceWorker.controller, recargado = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!teniaControl || recargado) return;
+      recargado = true; location.reload();
+    });
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").then(function (reg) { reg.update().catch(function () {}); }).catch(function () {});
+    });
   }
+  $("version").textContent = "Mis Cuentas · versión " + VERSION_APP;
 
   resetForm();
   renderAll();
