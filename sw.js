@@ -1,7 +1,7 @@
 // Guarda la app en el celular para que abra sin internet.
 // Al cambiar cualquier archivo, sube el número de versión.
 // Usa el mismo número en VERSION_APP dentro de index.html.
-const CACHE = "mis-cuentas-v4";
+const CACHE = "mis-cuentas-v5";
 const ARCHIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 
 self.addEventListener("install", (e) => {

@@ -1,7 +1,7 @@
 {
   "name": "Mis Cuentas",
   "short_name": "Mis Cuentas",
-  "description": "Registro personal de gastos con tarjeta de nómina, banco digital, efectivo y monedero de transporte.",
+  "description": "Registro personal de gastos con todas tus cuentas: tarjetas, efectivo, monederos y más.",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",
